@@ -1,5 +1,8 @@
 # borrowize
 
+[![crates.io](https://img.shields.io/crates/v/borrowize.svg)](https://crates.io/crates/borrowize)
+[![docs.rs](https://docs.rs/borrowize/badge.svg)](https://docs.rs/borrowize)
+
 `borrowize` provides `#[derive(View)]`, a small procedural macro for generating
 borrowed view structs from owned structs.
 
