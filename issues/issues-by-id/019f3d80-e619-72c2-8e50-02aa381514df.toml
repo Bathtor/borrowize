@@ -1,0 +1,52 @@
+id = "019f3d80-e619-72c2-8e50-02aa381514df"
+ref = "borrowize-m8y"
+title = "Prepare borrowize for crates.io publishing"
+body = """
+# Prepare borrowize for crates.io publishing
+
+Prepare the crate metadata, documentation, licence files, and Linux CI needed before publishing `borrowize` to crates.io.
+
+Agreed scope:
+
+P01. Add `README.md` with practical usage documentation: what `#[derive(View)]` generates, a quick-start example, the default type mapping table, supported struct-level options, supported field-level options, manual construction with visibility overrides, and current limitations.
+
+P02. Add dual licence files using Rust's usual MIT OR Apache-2.0 combination: `LICENSE-MIT` and `LICENSE-APACHE`. Use copyright holder `Lars Kroll` unless changed before implementation.
+
+P03. Update `Cargo.toml` crates.io metadata with description, `license = "MIT OR Apache-2.0"`, `readme`, repository, docs.rs documentation URL, `rust-version`, keywords, categories, and an explicit include list.
+
+P04. Remove `Cargo.lock` from the repository and add it to `.gitignore`, because this is a library/proc-macro crate and does not need a checked-in lockfile for publishing.
+
+P05. Add a Linux-only GitHub Actions workflow inspired by `/Users/lkroll/Programming/flotsync-git/.github/workflows/pr-linux.yml`, keeping checkout, concurrency, read-only contents permission, Rust setup, and Rust cache, but omitting flotsync-specific dependency setup.
+
+P06. CI should run on pull requests, pushes to `main`, and `workflow_dispatch`.
+
+P07. CI should have separate `linux-style` and `linux-tests` jobs. Because `Cargo.lock` is intentionally not committed, do not pass `--locked`: style runs `cargo fmt --all --check` and `cargo clippy --all-targets --no-deps -- -D warnings -W clippy::pedantic`; tests run `cargo test -- --test-threads=1`.
+
+P08. Local validation should run `cargo fmt`, `cargo test -- --test-threads=1`, `cargo clippy --all-targets -- -W clippy::pedantic`, and `cargo package --list`. Do not run `cargo publish --dry-run`; Lars will do that later.
+
+Size estimate:
+
+P09. README: 180-280 LOC.
+
+P10. Licence files: about 220 fixed LOC.
+
+P11. Manifest metadata and lockfile ignore change: 15-30 LOC.
+
+P12. GitHub Actions workflow: 45-80 LOC.
+
+P13. Total expected change: roughly 460-610 LOC, well below 1000 LOC.
+"""
+status = "closed"
+status_reason = "completed"
+type = "task"
+priority = 3
+assignee = "codex"
+created_at = "2026-07-07T16:54:45.529082Z"
+updated_at = "2026-07-07T17:41:43.883555Z"
+closed_at = "2026-07-07T17:41:43.883555Z"
+
+[[comments]]
+id = "019f3dab-e74b-7710-97ab-6b985a35cdd3"
+author = "lkroll"
+body = "completed"
+created_at = "2026-07-07T17:41:43.883555Z"
