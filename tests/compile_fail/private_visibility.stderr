@@ -1,0 +1,5 @@
+error: failed to parse `visibility` value as Rust visibility; omit the option to inherit visibility: unexpected token
+ --> tests/compile_fail/private_visibility.rs:5:30
+  |
+5 |     #[borrowize(visibility = "private")]
+  |                              ^^^^^^^^^

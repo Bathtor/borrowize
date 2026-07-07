@@ -1,0 +1,5 @@
+error: `View` cannot be derived for enums
+ --> tests/compile_fail/enum.rs:4:1
+  |
+4 | enum Bad {
+  | ^^^^

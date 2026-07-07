@@ -1,0 +1,5 @@
+error: unsupported borrowize field option `short`
+ --> tests/compile_fail/unknown_field_option.rs:5:17
+  |
+5 |     #[borrowize(short = "pub")]
+  |                 ^^^^^^^^^^^^^

@@ -1,0 +1,63 @@
+id = "019f3264-dc19-7741-a14c-3785bf548b2f"
+ref = "borrowize-4a6"
+title = "Generate borrowed view types for structs"
+body = """
+# Generate borrowed view types for structs
+
+Source task: `/Users/lkroll/Programming/flotsync-git` gitrack task `flotsync-git-zh0`.
+
+Implement a proc-macro derive, `#[derive(View)]`, that generates a borrowed view variant of a struct where owned fields become borrowed equivalents.
+
+Agreed scope:
+
+P01. Bootstrap `borrowize` as a single Rust 2024 proc-macro crate exporting `#[derive(View)]`.
+
+P02. Generate a sibling view type named `<StructName>View` by default, preserving generics, const generics, lifetimes, where clauses, and source visibility unless overridden.
+
+P03. Support named-field structs in the first implementation. Emit clear compile errors for enums, unions, tuple structs, and unit structs.
+
+P04. Generate an inherent method named `view` by default. Multiple inherent impl blocks are valid Rust, and conflicts are limited to duplicate method names.
+
+P05. Support struct-level `#[borrowize(...)]` attributes with explicit option names only, including `view_name`, `view_visibility`, `field_visibility`, `method_name`, `method_visibility`, and `no_method`.
+
+P06. Support field-level `#[borrowize(...)]` attributes with explicit option names only, including `borrowed_type`, `generation_expression`, and `visibility`.
+
+P07. Field visibility can be set globally through `field_visibility` and overridden per field with `visibility`, enabling manual construction of borrowed views from fields.
+
+P08. Default borrow mapping: `String -> &str`, `Vec<T> -> &[T]`, arrays -> slices, `Box<T> -> &T`, `PathBuf -> &Path`, `Option<T> -> Option<ViewOf<T>>`, references stay references, and unknown types become `&T`.
+
+P09. Type matching is syntactic and should cover common unqualified and standard-library qualified paths. Type aliases fall back to references.
+
+P10. Use `syn`, `quote`, and `proc-macro2`, with internals split into parsing, type mapping, expression mapping, and expansion modules.
+
+P11. Add integration tests for successful generated behaviour and `trybuild` tests for diagnostics and compile-fail cases.
+
+P12. Keep nested `Foo -> FooView` conversion, tuple-struct support, and a public runtime trait facade out of scope for this first implementation.
+
+Initial size estimate:
+
+P13. Crate bootstrap and metadata: 40-70 LOC.
+
+P14. Input parsing and diagnostics: 100-170 LOC, higher than the original estimate because override annotations are in scope.
+
+P15. Borrow type and generation expression mapping: 220-340 LOC.
+
+P16. Generic and lifetime-aware expansion: 150-240 LOC.
+
+P17. Tests and examples: 220-360 LOC.
+
+P18. Expected total: roughly 730-1180 LOC. If implementation trends above 1000 LOC, keep the first release tight by preserving this exact scope and deferring nested custom view conversion or trait-facade work."""
+status = "closed"
+status_reason = "completed"
+type = "task"
+priority = 3
+assignee = "codex"
+created_at = "2026-07-05T13:08:18.585368Z"
+updated_at = "2026-07-07T16:49:56.557409Z"
+closed_at = "2026-07-07T16:49:56.557409Z"
+
+[[comments]]
+id = "019f3d7c-7d4d-71c0-b251-657a397a4c88"
+author = "lkroll"
+body = "completed"
+created_at = "2026-07-07T16:49:56.557409Z"

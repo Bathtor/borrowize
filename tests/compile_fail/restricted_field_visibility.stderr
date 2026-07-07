@@ -1,0 +1,5 @@
+error[E0616]: field `value` of struct `RestrictedView` is private
+  --> tests/compile_fail/restricted_field_visibility.rs:16:18
+   |
+16 |     let _ = view.value;
+   |                  ^^^^^ private field

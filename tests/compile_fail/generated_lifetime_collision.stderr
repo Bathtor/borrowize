@@ -1,0 +1,5 @@
+error: `View` reserves the lifetime name `'borrowize` for the generated view borrow
+ --> tests/compile_fail/generated_lifetime_collision.rs:4:12
+  |
+4 | struct Bad<'borrowize> {
+  |            ^^^^^^^^^^
