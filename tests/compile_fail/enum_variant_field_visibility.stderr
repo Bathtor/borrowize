@@ -1,0 +1,7 @@
+error: `visibility` cannot be used on enum variant fields
+ --> tests/compile_fail/enum_variant_field_visibility.rs:3:10
+  |
+3 | #[derive(View)]
+  |          ^^^^
+  |
+  = note: this error originates in the derive macro `View` (in Nightly builds, run with -Z macro-backtrace for more info)

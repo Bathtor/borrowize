@@ -4,7 +4,7 @@
 [![docs.rs](https://docs.rs/borrowize/badge.svg)](https://docs.rs/borrowize)
 
 `borrowize` provides `#[derive(View)]`, a small procedural macro for generating
-borrowed view structs from owned structs.
+borrowed view types from owned structs and enums.
 
 The macro is useful when an API wants to expose a cheap borrowed projection of
 an owned value without writing a second struct and conversion method by hand.
@@ -85,9 +85,10 @@ standard-library qualified names such as `std::string::String`,
 `alloc::boxed::Box`, and `std::path::PathBuf`. Type aliases are treated as
 unknown types and are borrowed as `&T`.
 
-## Struct Options
+## Struct And Enum Options
 
-Struct-level options are written as `#[borrowize(...)]` on the source struct.
+Item-level options are written as `#[borrowize(...)]` on the source struct or
+enum.
 Names are explicit; there are no shorthand options.
 
 ```rust
@@ -107,7 +108,7 @@ pub struct User {
 }
 ```
 
-Supported struct options:
+Supported item options:
 
 | Option                      | Meaning                                               |
 | --------------------------- | ----------------------------------------------------- |
@@ -123,6 +124,43 @@ item or field. Explicit visibility values must be legal Rust visibility syntax,
 such as `pub`, `pub(crate)`, or `pub(super)`.
 
 `no_method` cannot be combined with `method_name` or `method_visibility`.
+
+`field_visibility` applies to generated struct view fields only. It cannot be
+used on enums because Rust enum variant fields do not have independent
+visibility.
+
+## Enums
+
+Enums with named-field variants and unit variants are supported. Each variant is
+mapped independently using the same default field mapping as structs.
+
+```rust
+use borrowize::View;
+
+#[derive(View)]
+enum Event {
+    Created {
+        id: u64,
+        name: String,
+    },
+    Empty,
+}
+
+let event = Event::Created {
+    id: 7,
+    name: "Ada".to_owned(),
+};
+
+let view = event.view();
+
+match view {
+    EventView::Created { id, name } => {
+        assert_eq!(*id, 7);
+        assert_eq!(name, "Ada");
+    }
+    EventView::Empty => unreachable!(),
+}
+```
 
 ## Field Options
 
@@ -153,7 +191,8 @@ Supported field options:
 `'borrowize`.
 
 `generation_expression` is parsed as a Rust expression in the generated method
-body. It can refer to `self` because the generated method borrows `&self`.
+body. On structs it can refer to `self` because the generated method borrows
+`&self`. On enum variants it can refer to the named variant field binding.
 
 ## Manual View Construction
 
@@ -203,8 +242,9 @@ where
 
 ## Current Limitations
 
-`View` currently supports named-field structs only. Enums, unions, tuple
-structs, and unit structs produce compile errors.
+`View` currently supports named-field structs, named-field enum variants, and
+unit enum variants. Unions, tuple structs, unit structs, and tuple enum variants
+produce compile errors.
 
 The generated inherent method can conflict with a user-defined method of the
 same name. Use `method_name` to choose a different method name or `no_method`

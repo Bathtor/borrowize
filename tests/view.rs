@@ -163,6 +163,132 @@ fn supports_method_and_generation_expression_overrides() {
 }
 
 #[derive(View)]
+enum Event<'a> {
+    Created {
+        id: u64,
+        name: String,
+        tags: Vec<Tag>,
+        borrowed: &'a Tag,
+        maybe_name: Option<String>,
+        maybe_borrowed: Option<&'a Tag>,
+    },
+    Empty,
+}
+
+#[test]
+fn creates_borrowed_view_for_named_enum_variants() {
+    let tag = Tag("primary");
+    let event = Event::Created {
+        id: 34,
+        name: "enum".to_owned(),
+        tags: vec![Tag("first"), Tag("second")],
+        borrowed: &tag,
+        maybe_name: Some("maybe".to_owned()),
+        maybe_borrowed: Some(&tag),
+    };
+
+    let view = event.view();
+
+    match view {
+        EventView::Created {
+            id,
+            name,
+            tags,
+            borrowed,
+            maybe_name,
+            maybe_borrowed,
+        } => {
+            assert_eq!(*id, 34);
+            assert_eq!(name, "enum");
+            assert_eq!(tags, [Tag("first"), Tag("second")]);
+            assert_eq!(borrowed, &tag);
+            assert_eq!(maybe_name, Some("maybe"));
+            assert_eq!(maybe_borrowed, Some(&tag));
+        }
+        EventView::Empty => panic!("expected created view"),
+    }
+}
+
+#[test]
+fn creates_borrowed_view_for_unit_enum_variants() {
+    let event = Event::Empty;
+
+    let view = event.view();
+
+    match view {
+        EventView::Empty => {}
+        EventView::Created { .. } => panic!("expected empty view"),
+    }
+}
+
+#[derive(View)]
+#[allow(dead_code)]
+enum GenericEnum<'a, T, const N: usize>
+where
+    T: 'a,
+{
+    Items {
+        values: Vec<T>,
+        borrowed: &'a T,
+        fixed: [u8; N],
+    },
+    Empty,
+}
+
+#[test]
+fn preserves_generics_and_where_clauses_on_enums() {
+    let item = 89;
+    let value = GenericEnum::Items {
+        values: vec![3, 5, 8],
+        borrowed: &item,
+        fixed: [1, 2, 3],
+    };
+
+    let view = value.view();
+
+    match view {
+        GenericEnumView::Items {
+            values,
+            borrowed,
+            fixed,
+        } => {
+            assert_eq!(values, &[3, 5, 8]);
+            assert_eq!(*borrowed, 89);
+            assert_eq!(fixed, &[1, 2, 3]);
+        }
+        GenericEnumView::Empty => panic!("expected items view"),
+    }
+}
+
+#[derive(View)]
+#[borrowize(view_name = "WireView", method_name = "as_wire_view")]
+#[allow(dead_code)]
+enum Wire {
+    Data {
+        #[borrowize(
+            borrowed_type = "&'borrowize str",
+            generation_expression = "::std::str::from_utf8(bytes).expect(\"test input is utf8\")"
+        )]
+        bytes: Vec<u8>,
+    },
+    Empty,
+}
+
+#[test]
+fn supports_enum_field_overrides() {
+    let value = Wire::Data {
+        bytes: b"payload".to_vec(),
+    };
+
+    let view = value.as_wire_view();
+
+    match view {
+        WireView::Data { bytes } => assert_eq!(bytes, "payload"),
+        WireView::Empty => panic!("expected data view"),
+    }
+}
+
+#[derive(View)]
 struct Generic<'a, T, const N: usize>
 where
     T: 'a,

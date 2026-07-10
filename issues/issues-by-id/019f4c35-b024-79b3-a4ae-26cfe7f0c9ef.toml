@@ -1,0 +1,32 @@
+id = "019f4c35-b024-79b3-a4ae-26cfe7f0c9ef"
+ref = "borrowize-exz"
+title = "Add enum support"
+body = """
+# Add enum support
+
+Implement `#[derive(View)]` support for enums by generating borrowed enum view variants using the same field mapping behaviour currently used for named structs.
+
+P1. Generate an enum view type for enum inputs, e.g. `Source` -> `SourceView<'borrowize, ...>`, preserving visibility, generics, const generics, lifetimes, and where clauses the same way structs do now.
+
+P2. For each enum variant, generate a corresponding view variant. Named-field variants get the same field type mapping currently used for named structs. Unit variants pass through as unit variants.
+
+P3. Generate the inherent method as a `match self`, returning the corresponding borrowed view variant.
+
+P4. Keep tuple variants out of scope for this issue, since `borrowize-ofd` tracks unnamed struct support. Tuple enum variants should produce a clear compile error for now.
+
+P5. Support existing enum-level options where they make Rust sense: `view_name`, `view_visibility`, `method_name`, `method_visibility`, and `no_method`.
+
+P6. Reject enum use of `field_visibility` and field-level `visibility`, because Rust enum variant fields cannot have independent visibility. Keep `borrowed_type` and `generation_expression` for named variant fields.
+
+P7. Replace the current enum compile-fail fixture with targeted cases, and add positive tests covering named variants, unit variants, generic enums, and at least one field override.
+
+P8. Update the crate version to `0.2.0` as part of the same change.
+
+Estimated size: ~240-410 LOC, below 1000 LOC."""
+status = "in-progress"
+status_reason = "in review"
+type = "task"
+priority = 3
+assignee = "Codex"
+created_at = "2026-07-10T13:26:54.756338Z"
+updated_at = "2026-07-10T13:49:34.609062Z"
