@@ -2,7 +2,7 @@ use borrowize::View;
 
 #[derive(View)]
 enum Bad {
-    Value,
+    Value(String),
 }
 
 fn main() {}

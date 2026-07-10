@@ -15,6 +15,8 @@ pub(crate) enum FallbackBorrowMode {
     NeedsBorrow,
     /// The expression is already an immutable borrowed reference.
     AlreadyBorrowed,
+    /// The expression is a binding from matching on `&self`.
+    MatchedBorrow,
 }
 
 pub(crate) struct FieldMapping {
@@ -95,10 +97,14 @@ impl<'a> TypeShape<'a> {
     fn generation_expression(self, source_expression: Expr, mode: FallbackBorrowMode) -> Expr {
         match self {
             Self::Option(inner_type) => {
-                let inner_expression = Self::classify(inner_type).generation_expression(
-                    parse_quote!(value),
-                    FallbackBorrowMode::AlreadyBorrowed,
-                );
+                let inner_mode = match mode {
+                    FallbackBorrowMode::MatchedBorrow => FallbackBorrowMode::MatchedBorrow,
+                    FallbackBorrowMode::NeedsBorrow | FallbackBorrowMode::AlreadyBorrowed => {
+                        FallbackBorrowMode::AlreadyBorrowed
+                    }
+                };
+                let inner_expression = Self::classify(inner_type)
+                    .generation_expression(parse_quote!(value), inner_mode);
                 parse_quote!(#source_expression.as_ref().map(|value| #inner_expression))
             }
             Self::String => parse_quote!(#source_expression.as_str()),
@@ -106,10 +112,17 @@ impl<'a> TypeShape<'a> {
             Self::Array(_) => parse_quote!(&#source_expression[..]),
             Self::Box(_) => parse_quote!(#source_expression.as_ref()),
             Self::PathBuf => parse_quote!(#source_expression.as_path()),
-            Self::ImmutableReference(_) => source_expression,
+            Self::ImmutableReference(_) => match mode {
+                FallbackBorrowMode::MatchedBorrow => parse_quote!(*#source_expression),
+                FallbackBorrowMode::NeedsBorrow | FallbackBorrowMode::AlreadyBorrowed => {
+                    source_expression
+                }
+            },
             Self::Fallback(_) => match mode {
                 FallbackBorrowMode::NeedsBorrow => parse_quote!(&#source_expression),
-                FallbackBorrowMode::AlreadyBorrowed => source_expression,
+                FallbackBorrowMode::AlreadyBorrowed | FallbackBorrowMode::MatchedBorrow => {
+                    source_expression
+                }
             },
         }
     }

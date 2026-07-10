@@ -1,0 +1,7 @@
+error: `field_visibility` cannot be used when deriving `View` for enums
+ --> tests/compile_fail/enum_field_visibility.rs:3:10
+  |
+3 | #[derive(View)]
+  |          ^^^^
+  |
+  = note: this error originates in the derive macro `View` (in Nightly builds, run with -Z macro-backtrace for more info)

@@ -1,0 +1,9 @@
+id = "019f4c35-d0ec-7c30-9918-b63576c9162d"
+ref = "borrowize-ofd"
+title = "Add unnamed struct support"
+body = "Track support for unnamed structs. Scope and acceptance criteria to be filled in when planning the implementation."
+status = "open"
+type = "task"
+priority = 3
+created_at = "2026-07-10T13:27:03.148531Z"
+updated_at = "2026-07-10T13:27:03.148531Z"
