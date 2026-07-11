@@ -2,7 +2,7 @@ use borrowize::View;
 
 #[derive(View)]
 enum Bad {
-    Value(String),
+    Tuple(#[borrowize(visibility = "pub")] String),
 }
 
 fn main() {}

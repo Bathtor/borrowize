@@ -1,9 +1,50 @@
 id = "019f4c35-d0ec-7c30-9918-b63576c9162d"
 ref = "borrowize-ofd"
 title = "Add unnamed struct support"
-body = "Track support for unnamed structs. Scope and acceptance criteria to be filled in when planning the implementation."
-status = "open"
+body = """
+# Add unnamed struct support
+
+Implement derive support for Rust unnamed fields: tuple structs and tuple enum variants.
+
+Acceptance criteria:
+
+P01. Generate tuple struct view types as tuple structs, preserving source visibility, generics, const generics, lifetimes, and where clauses.
+P02. Generate tuple enum view variants for enum variants with unnamed fields, preserving the existing enum support for named and unit variants.
+P03. Reuse the existing field mapping rules for unnamed fields: String, Vec<T>, arrays, Box<T>, PathBuf, Option<T>, immutable references, and fallback borrowed references.
+P04. Preserve struct-level options: view_name, view_visibility, field_visibility, method_name, method_visibility, and no_method where they make sense today.
+P05. For tuple structs, support field_visibility and per-field visibility, since tuple struct fields can have independent visibility.
+P06. For tuple structs, support borrowed_type and generation_expression overrides. generation_expression may refer to tuple fields through self.0, self.1, and so on.
+P07. For tuple enum variant fields, support borrowed_type and generation_expression overrides. generation_expression may refer to generated match bindings field_0, field_1, and so on.
+P08. For tuple enum variant fields, reject visibility with the same diagnostic rule used for named enum variant fields.
+P09. Keep unit structs and unions rejected with clear diagnostics.
+P10. Update positive and compile-fail tests for tuple structs, tuple enum variants, visibility rules, field overrides, generics, and where clauses.
+P11. Update README support and limitation text so the documented surface matches the implementation.
+
+Implementation plan:
+
+P12. Refactor src/expand.rs so struct expansion handles Fields::Named and Fields::Unnamed via small focused helpers.
+P13. Add tuple struct declaration and method generation using syn::Index for self.N field access.
+P14. Split struct method construction so named structs emit View { ... } and tuple structs emit View(...).
+P15. Generalise enum variant expansion enough to add tuple variant declarations and match arms while preserving existing named and unit behaviour.
+P16. Use generated field_N bindings for tuple enum match arms and for override expressions.
+P17. Leave src/mapping.rs unchanged unless validation exposes a mapping-specific bug, since it already accepts arbitrary source expressions and borrow modes.
+
+Estimated change size:
+
+P18. Expansion changes around 150-240 LOC touched.
+P19. Tests around 120-220 LOC touched.
+P20. README and issue text around 40-80 LOC touched.
+P21. Total expected scope around 310-540 LOC, below 1000 LOC."""
+status = "in-progress"
+status_reason = "in review"
 type = "task"
 priority = 3
+assignee = "codex"
 created_at = "2026-07-10T13:27:03.148531Z"
-updated_at = "2026-07-10T13:27:03.148531Z"
+updated_at = "2026-07-11T09:12:37.820173Z"
+
+[[comments]]
+id = "019f5073-3ebc-7373-bb00-985a30f05d4f"
+author = "codex"
+body = "Addressed review comments: renamed the limitations section, preserved default type and const generic arguments in generated view declarations, added unit struct and union compile-fail fixtures, bumped crate version to 0.3.0, and completed a full Rust instruction audit. Validation: cargo fmt, cargo test -- --test-threads=1, cargo clippy --all-targets -- -W clippy::pedantic."
+created_at = "2026-07-11T09:12:37.820173Z"

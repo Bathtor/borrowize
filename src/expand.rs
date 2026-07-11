@@ -12,8 +12,6 @@ use crate::{
     mapping::{self, FallbackBorrowMode},
 };
 
-const GENERATED_BORROW_LIFETIME: &str = "borrowize";
-
 pub(crate) fn expand(input: &DeriveInput) -> Result<TokenStream> {
     let struct_options = attrs::parse_struct_options(&input.attrs)?;
     let borrow_lifetime = generated_borrow_lifetime(&input.generics)?;
@@ -30,13 +28,14 @@ pub(crate) fn expand(input: &DeriveInput) -> Result<TokenStream> {
     }
 }
 
+const GENERATED_BORROW_LIFETIME: &str = "borrowize";
+
 fn expand_struct(
     input: &DeriveInput,
     data_struct: &DataStruct,
     struct_options: &StructOptions,
     borrow_lifetime: &Lifetime,
 ) -> Result<TokenStream> {
-    let named_fields = struct_named_fields(input, data_struct)?;
     let input_ident = &input.ident;
     let view_ident = view_ident(input_ident, struct_options);
     let view_visibility = struct_options
@@ -44,40 +43,46 @@ fn expand_struct(
         .clone()
         .unwrap_or_else(|| input.vis.clone());
     let view_generics = view_generics(&input.generics, borrow_lifetime.clone());
-
-    let mut view_fields = Vec::new();
-    let mut generation_fields = Vec::new();
-
-    for field in &named_fields.named {
-        let field_ident = field_ident(field)?;
-        let field_parts = struct_field_parts(field, struct_options, borrow_lifetime)?;
-        let declaration_prefix = &field_parts.declaration_prefix;
-        let borrowed_type = &field_parts.borrowed_type;
-        let generation_expression = &field_parts.generation_expression;
-
-        view_fields.push(quote! {
-            #declaration_prefix #borrowed_type
-        });
-        generation_fields.push(quote! {
-            #field_ident: #generation_expression
-        });
-    }
+    let expansion = match &data_struct.fields {
+        Fields::Named(named_fields) => named_struct_expansion(
+            named_fields,
+            &view_visibility,
+            &view_ident,
+            &view_generics,
+            struct_options,
+            borrow_lifetime,
+        )?,
+        Fields::Unnamed(unnamed_fields) => unnamed_struct_expansion(
+            unnamed_fields,
+            &view_visibility,
+            &view_ident,
+            &view_generics,
+            struct_options,
+            borrow_lifetime,
+        )?,
+        Fields::Unit => {
+            return Err(Error::new(
+                input.ident.span(),
+                "`View` cannot be derived for unit structs",
+            ));
+        }
+    };
+    let view_definition = &expansion.view_definition;
+    let view_constructor = &expansion.view_constructor;
 
     let method = if struct_options.no_method {
         None
     } else {
-        Some(method_tokens(
+        Some(struct_method_tokens(
             input,
             struct_options,
             &view_ident,
-            &generation_fields,
+            view_constructor,
         ))
     };
 
     Ok(quote! {
-        #view_visibility struct #view_ident #view_generics {
-            #(#view_fields,)*
-        }
+        #view_definition
 
         #method
     })
@@ -146,10 +151,36 @@ fn expand_enum(
                 });
             }
             Fields::Unnamed(fields) => {
-                return Err(Error::new(
-                    fields.span(),
-                    "`View` cannot be derived for tuple enum variants yet",
-                ));
+                let mut view_fields = Vec::new();
+                let mut field_bindings = Vec::new();
+                let mut generation_fields = Vec::new();
+
+                for (field_index, field) in fields.unnamed.iter().enumerate() {
+                    let field_binding = format_ident!("field_{field_index}");
+                    let field_parts =
+                        enum_unnamed_field_parts(field, &field_binding, borrow_lifetime)?;
+                    let borrowed_type = &field_parts.borrowed_type;
+                    let generation_expression = &field_parts.generation_expression;
+
+                    view_fields.push(quote! {
+                        #borrowed_type
+                    });
+                    field_bindings.push(field_binding);
+                    generation_fields.push(quote! {
+                        #generation_expression
+                    });
+                }
+
+                view_variants.push(quote! {
+                    #variant_ident(
+                        #(#view_fields,)*
+                    )
+                });
+                match_arms.push(quote! {
+                    Self::#variant_ident(#(#field_bindings),*) => #view_ident::#variant_ident(
+                        #(#generation_fields,)*
+                    )
+                });
             }
         }
     }
@@ -174,21 +205,86 @@ fn expand_enum(
     })
 }
 
-fn struct_named_fields<'a>(
-    input: &DeriveInput,
-    data_struct: &'a DataStruct,
-) -> Result<&'a syn::FieldsNamed> {
-    match &data_struct.fields {
-        Fields::Named(named_fields) => Ok(named_fields),
-        Fields::Unnamed(fields) => Err(Error::new(
-            fields.span(),
-            "`View` can only be derived for structs with named fields",
-        )),
-        Fields::Unit => Err(Error::new(
-            input.ident.span(),
-            "`View` cannot be derived for unit structs",
-        )),
+fn named_struct_expansion(
+    named_fields: &syn::FieldsNamed,
+    view_visibility: &Visibility,
+    view_ident: &Ident,
+    view_generics: &Generics,
+    struct_options: &StructOptions,
+    borrow_lifetime: &Lifetime,
+) -> Result<StructExpansion> {
+    let (view_generic_parameters, view_where_clause) = view_declaration_generics(view_generics);
+    let mut view_fields = Vec::new();
+    let mut generation_fields = Vec::new();
+
+    for field in &named_fields.named {
+        let field_ident = field_ident(field)?;
+        let field_parts = named_struct_field_parts(field, struct_options, borrow_lifetime)?;
+        let declaration_prefix = &field_parts.declaration_prefix;
+        let borrowed_type = &field_parts.borrowed_type;
+        let generation_expression = &field_parts.generation_expression;
+
+        view_fields.push(quote! {
+            #declaration_prefix #borrowed_type
+        });
+        generation_fields.push(quote! {
+            #field_ident: #generation_expression
+        });
     }
+
+    Ok(StructExpansion {
+        view_definition: quote! {
+            #view_visibility struct #view_ident #view_generic_parameters #view_where_clause {
+                #(#view_fields,)*
+            }
+        },
+        view_constructor: quote! {
+            #view_ident {
+                #(#generation_fields,)*
+            }
+        },
+    })
+}
+
+fn unnamed_struct_expansion(
+    unnamed_fields: &syn::FieldsUnnamed,
+    view_visibility: &Visibility,
+    view_ident: &Ident,
+    view_generics: &Generics,
+    struct_options: &StructOptions,
+    borrow_lifetime: &Lifetime,
+) -> Result<StructExpansion> {
+    let (view_generic_parameters, view_where_clause) = view_declaration_generics(view_generics);
+    let mut view_fields = Vec::new();
+    let mut generation_fields = Vec::new();
+
+    for (field_index, field) in unnamed_fields.unnamed.iter().enumerate() {
+        let field_parts =
+            unnamed_struct_field_parts(field, field_index, struct_options, borrow_lifetime)?;
+        let declaration_prefix = &field_parts.declaration_prefix;
+        let borrowed_type = &field_parts.borrowed_type;
+        let generation_expression = &field_parts.generation_expression;
+
+        view_fields.push(quote! {
+            #declaration_prefix #borrowed_type
+        });
+        generation_fields.push(quote! {
+            #generation_expression
+        });
+    }
+
+    Ok(StructExpansion {
+        view_definition: quote! {
+            #view_visibility struct #view_ident #view_generic_parameters(
+                #(#view_fields,)*
+            ) #view_where_clause;
+        },
+        view_constructor: quote! {
+            #view_ident(
+                #(#generation_fields,)*
+            )
+        },
+    })
 }
 
 fn reject_enum_struct_options(options: &StructOptions) -> Result<()> {
@@ -209,7 +305,7 @@ fn field_ident(field: &Field) -> Result<&Ident> {
         .ok_or_else(|| Error::new(field.span(), "expected a named field"))
 }
 
-fn struct_field_parts(
+fn named_struct_field_parts(
     field: &Field,
     struct_options: &StructOptions,
     borrow_lifetime: &Lifetime,
@@ -226,6 +322,36 @@ fn struct_field_parts(
 
     Ok(FieldParts {
         declaration_prefix: quote!(#field_visibility #field_ident:),
+        borrowed_type: field_options
+            .borrowed_type
+            .clone()
+            .unwrap_or(default_mapping.borrowed_type),
+        generation_expression: field_options
+            .generation_expression
+            .clone()
+            .unwrap_or(default_mapping.generation_expression),
+    })
+}
+
+fn unnamed_struct_field_parts(
+    field: &Field,
+    field_index: usize,
+    struct_options: &StructOptions,
+    borrow_lifetime: &Lifetime,
+) -> Result<FieldParts> {
+    let field_options = attrs::parse_field_options(&field.attrs)?;
+    let field_visibility = field_visibility(&field.vis, struct_options, &field_options);
+    let field_index = syn::Index::from(field_index);
+    let source_expression = parse_quote!(self.#field_index);
+    let default_mapping = mapping::field_mapping(
+        &field.ty,
+        borrow_lifetime,
+        source_expression,
+        FallbackBorrowMode::NeedsBorrow,
+    );
+
+    Ok(FieldParts {
+        declaration_prefix: quote!(#field_visibility),
         borrowed_type: field_options
             .borrowed_type
             .clone()
@@ -268,10 +394,38 @@ fn enum_field_parts(field: &Field, borrow_lifetime: &Lifetime) -> Result<FieldPa
     })
 }
 
-struct FieldParts {
-    declaration_prefix: TokenStream,
-    borrowed_type: syn::Type,
-    generation_expression: syn::Expr,
+fn enum_unnamed_field_parts(
+    field: &Field,
+    field_binding: &Ident,
+    borrow_lifetime: &Lifetime,
+) -> Result<FieldParts> {
+    let field_options = attrs::parse_field_options(&field.attrs)?;
+
+    if let Some(visibility) = &field_options.visibility {
+        return Err(Error::new(
+            visibility.span(),
+            "`visibility` cannot be used on enum variant fields",
+        ));
+    }
+
+    let default_mapping = mapping::field_mapping(
+        &field.ty,
+        borrow_lifetime,
+        parse_quote!(#field_binding),
+        FallbackBorrowMode::MatchedBorrow,
+    );
+
+    Ok(FieldParts {
+        declaration_prefix: quote!(),
+        borrowed_type: field_options
+            .borrowed_type
+            .clone()
+            .unwrap_or(default_mapping.borrowed_type),
+        generation_expression: field_options
+            .generation_expression
+            .clone()
+            .unwrap_or(default_mapping.generation_expression),
+    })
 }
 
 fn view_ident(input_ident: &Ident, options: &StructOptions) -> Ident {
@@ -279,6 +433,14 @@ fn view_ident(input_ident: &Ident, options: &StructOptions) -> Ident {
         .view_name
         .clone()
         .unwrap_or_else(|| format_ident!("{input_ident}View"))
+}
+
+/// Return generics for a view item declaration without dropping parameter defaults.
+fn view_declaration_generics(view_generics: &Generics) -> (Generics, Option<&syn::WhereClause>) {
+    let mut generic_parameters = view_generics.clone();
+    generic_parameters.where_clause = None;
+
+    (generic_parameters, view_generics.where_clause.as_ref())
 }
 
 fn field_visibility(
@@ -293,11 +455,11 @@ fn field_visibility(
         .unwrap_or_else(|| source_visibility.clone())
 }
 
-fn method_tokens(
+fn struct_method_tokens(
     input: &DeriveInput,
     options: &StructOptions,
     view_ident: &Ident,
-    generation_fields: &[TokenStream],
+    view_constructor: &TokenStream,
 ) -> TokenStream {
     let input_ident = &input.ident;
     let method_visibility = options
@@ -314,9 +476,7 @@ fn method_tokens(
     quote! {
         impl #impl_generics #input_ident #type_generics #where_clause {
             #method_visibility fn #method_ident(&self) -> #view_ident<#(#view_type_arguments),*> {
-                #view_ident {
-                    #(#generation_fields,)*
-                }
+                #view_constructor
             }
         }
     }
@@ -404,4 +564,22 @@ fn generated_borrow_lifetime(generics: &Generics) -> Result<Lifetime> {
     }
 
     Ok(Lifetime::new("'borrowize", proc_macro2::Span::call_site()))
+}
+
+/// Generated declaration and constructor tokens for a source struct.
+struct StructExpansion {
+    /// Complete generated view struct item.
+    view_definition: TokenStream,
+    /// Expression used by the generated view method to construct the view.
+    view_constructor: TokenStream,
+}
+
+/// Generated pieces for one source field.
+struct FieldParts {
+    /// Field declaration prefix, including names or visibility where required.
+    declaration_prefix: TokenStream,
+    /// Generated type of the borrowed view field.
+    borrowed_type: syn::Type,
+    /// Generated expression used to initialise the borrowed view field.
+    generation_expression: syn::Expr,
 }

@@ -125,14 +125,15 @@ such as `pub`, `pub(crate)`, or `pub(super)`.
 
 `no_method` cannot be combined with `method_name` or `method_visibility`.
 
-`field_visibility` applies to generated struct view fields only. It cannot be
-used on enums because Rust enum variant fields do not have independent
-visibility.
+`field_visibility` applies to generated named and tuple struct view fields
+only. It cannot be used on enums because Rust enum variant fields do not have
+independent visibility.
 
 ## Enums
 
-Enums with named-field variants and unit variants are supported. Each variant is
-mapped independently using the same default field mapping as structs.
+Enums with named-field variants, tuple variants, and unit variants are
+supported. Each variant is mapped independently using the same default field
+mapping as structs.
 
 ```rust
 use borrowize::View;
@@ -162,6 +163,9 @@ match view {
 }
 ```
 
+Tuple enum variant fields are exposed to `generation_expression` overrides as
+`field_0`, `field_1`, and so on.
+
 ## Field Options
 
 Field-level options are written as `#[borrowize(...)]` on a source field.
@@ -185,14 +189,16 @@ Supported field options:
 | -------------------------------- | ------------------------------------------------------------ |
 | `borrowed_type = "Type"`         | Override the generated view field type.                      |
 | `generation_expression = "expr"` | Override the generated field initializer in the view method. |
-| `visibility = "pub"`             | Override this generated view field's visibility.             |
+| `visibility = "pub"`             | Override this generated struct view field's visibility.      |
 
 `borrowed_type` overrides may refer to the generated borrow lifetime as
 `'borrowize`.
 
 `generation_expression` is parsed as a Rust expression in the generated method
 body. On structs it can refer to `self` because the generated method borrows
-`&self`. On enum variants it can refer to the named variant field binding.
+`&self`, including tuple fields such as `self.0`. On named enum variants it can
+refer to the named variant field binding. On tuple enum variants it can refer
+to `field_0`, `field_1`, and later generated field bindings.
 
 ## Manual View Construction
 
@@ -240,11 +246,11 @@ where
 }
 ```
 
-## Current Limitations
+## Limitations
 
-`View` currently supports named-field structs, named-field enum variants, and
-unit enum variants. Unions, tuple structs, unit structs, and tuple enum variants
-produce compile errors.
+`View` supports named-field structs, tuple structs, named-field enum variants,
+tuple enum variants, and unit enum variants. Unions and unit structs produce
+compile errors.
 
 The generated inherent method can conflict with a user-defined method of the
 same name. Use `method_name` to choose a different method name or `no_method`
