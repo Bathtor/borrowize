@@ -3,11 +3,6 @@
 use proc_macro::TokenStream;
 use syn::{DeriveInput, parse_macro_input};
 
-mod attrs;
-mod expand;
-mod mapping;
-mod path_segment_input;
-
 /// Derives a borrowed view type and optional `view` method.
 #[proc_macro_derive(View, attributes(borrowize))]
 pub fn derive_view(input: TokenStream) -> TokenStream {
@@ -18,3 +13,8 @@ pub fn derive_view(input: TokenStream) -> TokenStream {
         Err(error) => error.to_compile_error().into(),
     }
 }
+
+mod attrs;
+mod expand;
+mod mapping;
+mod path_segment_input;

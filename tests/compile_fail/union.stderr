@@ -1,0 +1,5 @@
+error: `View` cannot be derived for unions
+ --> tests/compile_fail/union.rs:4:1
+  |
+4 | union Bad {
+  | ^^^^^

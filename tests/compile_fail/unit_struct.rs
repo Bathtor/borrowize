@@ -1,6 +1,6 @@
 use borrowize::View;
 
 #[derive(View)]
-struct Bad(String);
+struct Bad;
 
 fn main() {}

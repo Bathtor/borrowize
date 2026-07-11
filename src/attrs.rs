@@ -5,37 +5,6 @@ use syn::{
     spanned::Spanned,
 };
 
-/// Options accepted on the source struct.
-#[derive(Default)]
-pub(crate) struct StructOptions {
-    /// Override for the generated view type name from `view_name`.
-    pub(crate) view_name: Option<Ident>,
-    /// Explicit visibility for the generated view type from `view_visibility`.
-    pub(crate) view_visibility: Option<Visibility>,
-    /// Default visibility for generated view fields from `field_visibility`.
-    pub(crate) field_visibility: Option<Visibility>,
-    /// Override for the generated inherent method name from `method_name`.
-    pub(crate) method_name: Option<Ident>,
-    /// Explicit visibility for the generated inherent method from `method_visibility`.
-    pub(crate) method_visibility: Option<Visibility>,
-    /// Whether `no_method` was supplied, suppressing the inherent method.
-    pub(crate) no_method: bool,
-}
-
-/// Options accepted on a source struct field.
-#[derive(Default)]
-pub(crate) struct FieldOptions {
-    /// Explicit generated field type from `borrowed_type`.
-    ///
-    /// The generated borrow lifetime is named `'borrowize`, so overrides may
-    /// refer to it directly.
-    pub(crate) borrowed_type: Option<Type>,
-    /// Explicit generated field initializer from `generation_expression`.
-    pub(crate) generation_expression: Option<Expr>,
-    /// Explicit visibility for this generated view field from `visibility`.
-    pub(crate) visibility: Option<Visibility>,
-}
-
 pub(crate) fn parse_struct_options(attributes: &[Attribute]) -> Result<StructOptions> {
     let mut options = StructOptions::default();
 
@@ -157,6 +126,37 @@ pub(crate) fn parse_field_options(attributes: &[Attribute]) -> Result<FieldOptio
     }
 
     Ok(options)
+}
+
+/// Options accepted on the source struct.
+#[derive(Default)]
+pub(crate) struct StructOptions {
+    /// Override for the generated view type name from `view_name`.
+    pub(crate) view_name: Option<Ident>,
+    /// Explicit visibility for the generated view type from `view_visibility`.
+    pub(crate) view_visibility: Option<Visibility>,
+    /// Default visibility for generated view fields from `field_visibility`.
+    pub(crate) field_visibility: Option<Visibility>,
+    /// Override for the generated inherent method name from `method_name`.
+    pub(crate) method_name: Option<Ident>,
+    /// Explicit visibility for the generated inherent method from `method_visibility`.
+    pub(crate) method_visibility: Option<Visibility>,
+    /// Whether `no_method` was supplied, suppressing the inherent method.
+    pub(crate) no_method: bool,
+}
+
+/// Options accepted on a source struct field.
+#[derive(Default)]
+pub(crate) struct FieldOptions {
+    /// Explicit generated field type from `borrowed_type`.
+    ///
+    /// The generated borrow lifetime is named `'borrowize`, so overrides may
+    /// refer to it directly.
+    pub(crate) borrowed_type: Option<Type>,
+    /// Explicit generated field initializer from `generation_expression`.
+    pub(crate) generation_expression: Option<Expr>,
+    /// Explicit visibility for this generated view field from `visibility`.
+    pub(crate) visibility: Option<Visibility>,
 }
 
 fn borrowize_attributes(attributes: &[Attribute]) -> impl Iterator<Item = &Attribute> {

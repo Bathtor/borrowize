@@ -1,5 +1,0 @@
-error: `View` cannot be derived for tuple enum variants yet
- --> tests/compile_fail/enum.rs:5:10
-  |
-5 |     Value(String),
-  |          ^^^^^^^^
