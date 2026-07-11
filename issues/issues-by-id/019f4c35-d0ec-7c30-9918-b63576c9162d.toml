@@ -35,16 +35,23 @@ P18. Expansion changes around 150-240 LOC touched.
 P19. Tests around 120-220 LOC touched.
 P20. README and issue text around 40-80 LOC touched.
 P21. Total expected scope around 310-540 LOC, below 1000 LOC."""
-status = "in-progress"
-status_reason = "in review"
+status = "closed"
+status_reason = "completed"
 type = "task"
 priority = 3
 assignee = "codex"
 created_at = "2026-07-10T13:27:03.148531Z"
-updated_at = "2026-07-11T09:12:37.820173Z"
+updated_at = "2026-07-11T09:29:21.953308Z"
+closed_at = "2026-07-11T09:29:21.953308Z"
 
 [[comments]]
 id = "019f5073-3ebc-7373-bb00-985a30f05d4f"
 author = "codex"
 body = "Addressed review comments: renamed the limitations section, preserved default type and const generic arguments in generated view declarations, added unit struct and union compile-fail fixtures, bumped crate version to 0.3.0, and completed a full Rust instruction audit. Validation: cargo fmt, cargo test -- --test-threads=1, cargo clippy --all-targets -- -W clippy::pedantic."
 created_at = "2026-07-11T09:12:37.820173Z"
+
+[[comments]]
+id = "019f5082-9121-7353-8e0c-534284db204c"
+author = "lkroll"
+body = "completed"
+created_at = "2026-07-11T09:29:21.953308Z"

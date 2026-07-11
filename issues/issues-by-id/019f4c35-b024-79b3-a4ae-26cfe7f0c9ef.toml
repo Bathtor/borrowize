@@ -23,10 +23,17 @@ P7. Replace the current enum compile-fail fixture with targeted cases, and add p
 P8. Update the crate version to `0.2.0` as part of the same change.
 
 Estimated size: ~240-410 LOC, below 1000 LOC."""
-status = "in-progress"
-status_reason = "in review"
+status = "closed"
+status_reason = "completed"
 type = "task"
 priority = 3
 assignee = "Codex"
 created_at = "2026-07-10T13:26:54.756338Z"
-updated_at = "2026-07-10T13:49:34.609062Z"
+updated_at = "2026-07-11T09:29:18.180194Z"
+closed_at = "2026-07-11T09:29:18.180194Z"
+
+[[comments]]
+id = "019f5082-8264-7193-bdf8-ee2bbada1aa6"
+author = "lkroll"
+body = "completed"
+created_at = "2026-07-11T09:29:18.180194Z"
